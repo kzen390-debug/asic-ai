@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasWorkspaceAccess(workspaceId) {
+      return isSignedIn() && (
+        request.auth.token.workspaceId == workspaceId ||
+        workspaceId == "default"
+      );
+    }
+
+    function hasScope(scope) {
+      return request.auth.token.composioScopes == null ||
+        scope in request.auth.token.composioScopes;
+    }
+
+    match /workspaces/{workspaceId}/messages/{messageId} {
+      allow read: if hasWorkspaceAccess(workspaceId) && hasScope("chat:read");
+      allow create: if hasWorkspaceAccess(workspaceId)
+        && hasScope("chat:write")
+        && request.resource.data.keys().hasAll(["text", "senderId", "senderName", "senderPlatform", "createdAt"])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 4000
+        && request.resource.data.senderId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /workspaces/{workspaceId}/tasks/{taskId} {
+      allow read: if hasWorkspaceAccess(workspaceId) && hasScope("tasks:read");
+      allow create: if hasWorkspaceAccess(workspaceId)
+        && hasScope("tasks:write")
+        && request.resource.data.keys().hasAll(["title", "completed", "priority", "createdBy", "createdAt", "updatedAt"])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.completed is bool
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if hasWorkspaceAccess(workspaceId) && hasScope("tasks:write");
+      allow delete: if hasWorkspaceAccess(workspaceId) && hasScope("tasks:write");
+    }
+  }
+}

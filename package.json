@@ -1,0 +1,12 @@
+{
+  "name": "asic-ai-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ASIC-AI monorepo: Next.js web, Kotlin Android, Firebase/Firestore real-time chat & tasks, and Descope/Composio scoped auth",
+  "scripts": {
+    "dev:web": "npm --prefix apps/web run dev",
+    "build:web": "npm --prefix apps/web run build",
+    "lint:web": "npm --prefix apps/web run lint",
+    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes"
+  }
+}
